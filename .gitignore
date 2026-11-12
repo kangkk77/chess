@@ -1,0 +1,17 @@
+# 构建目录
+build/
+build-*/
+cmake-build-*/
+
+# Qt Creator 和其他编辑器的个人配置
+CMakeLists.txt.user*
+.vscode/
+.idea/
+*.autosave
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 本地配置，里面有大模型的 key，不能提交（文件名定下后再改这一行）
+local_config.*
