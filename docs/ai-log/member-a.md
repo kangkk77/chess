@@ -4,3 +4,29 @@
 - 负责模块：`src/core/`、`src/ai/`、`src/record/`、`tests/core/`
 
 记录规则见 [AGENTS.md](../../AGENTS.md) 第 6 节。AI 每次帮完忙会在本文件末尾追加一条，“使用者自己完成或修改的部分”由本人填写。期末写报告“附2 AI使用报告”时按本文件整理。
+
+## 2026-12-08 编写 `src/core/Type.h`：基础类型、运算符重载和一步棋的流式输出
+
+- 工具：Trae + MiniMax-M3.1-flash
+- 让 AI 做了什么：
+  - 辅助完成 `Position`、`Move` 的运算符重载：`Position` 的 `==`、`!=`，`Position + Offset`（走法生成里可以写成 `from + Offset{-1, 0}`），`Move` 的 `==`、`!=`。AI 讲解了重载的写法和用途，并给出写法建议。
+  - 辅助完成一步棋的流式输出 `std::ostream& operator<<(std::ostream& os, const Move& move)`，按 ICCS 坐标输出，例如炮二平五输出 `h2e2`，命令行测试失败时方便看是哪一步。AI 讲解了为什么要重载 `<<`、怎样把坐标拼成字符串。
+  - 同一段对话里还讲解了 `PieceType` 枚举与 plan 第 5.1 节的对应关系，以及 `Move() = default;` 的作用（声明了带参构造函数后编译器不再自动生成默认构造函数）。
+- AI 改动的文件：无（`src/core/Type.h` 的代码由使用者录入）
+- 解决了什么问题：弄清了 `Position`、`Move` 为什么要重载运算符，重载后走法生成和测试输出的写法更简单；`operator<<` 让 `Move` 可以直接用 `std::cout` 打印，不用在测试里手写打印函数。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-08 检查 `src/core/Type.h` 和 `src/core/Type.cpp`，定位编译错误和两处无限递归
+
+- 工具：Trae + MiniMax-M3.1-flash
+- 让 AI 做了什么：
+  - `src/core/Type.cpp` 第 39 到 45 行的 `std::ostream& operator<<(std::ostream& os, const Move& move)` 是 AI 写的：按 ICCS 坐标输出一步棋，列用 `a` 到 `i`，行号用 `ROWS - 1 - pos.row`，用 `const Position ends[2]` 依次输出起点和终点，返回 `os` 以便连续输出。
+- AI 改动的文件：无（只做检查和定位，没有改 `src/core/` 下的源码；改动由使用者自己做）
+- 解决了什么问题：找出下面这些问题，AI 没有直接改，交给使用者自己修。
+- 编译错误：`Type.h` 第 6 行 `enum class Side {Red , Blacj};` 把 `Black` 拼成了 `Blacj`，`ChangeSide` 里的 `Side::Black` 报 `no member named 'Black' in 'Side'`。
+  - 运行时崩溃：`Position::operator==` 的函数体是 `return *this == other;`，自己调用自己，无限递归导致栈溢出（实测进程退出码 139）。应改成比较 `row` 和 `col`。`Move::operator==` 有同样的问题，应改成比较 `from` 和 `to`。两个 `operator!=` 写的是 `!(*this == other)`，写法本身对，但依赖 `==`，所以要先修 `==`。clang 的 `-Winfinite-recursion` 能报出这两处。
+  - 接口命名和 plan 第 5.1 节不一致：常量是 `ROWS`、`COLS`，plan 里是 `BOARD_ROWS`、`BOARD_COLS`；函数是 `ChangeSide`，plan 里是 `opposite`。这是公共接口文件，队友 B 按 plan 的名字写代码会对不上。另外 AGENTS.md 第 4 节要求函数用小驼峰。
+  - `CMakeLists.txt` 第 16 行引用的 `tests/core/test_types.cpp` 还不存在，CMake 配置阶段就失败。
+  - `tests/core/test_types.cpp` 是 AI 生成的测试程序（使用者确认由 AI 生成）：用 `check(条件, 说明)` 逐条断言 `opposite`、`Position::isValid`、`Position + Offset`、`Position` 和 `Move` 的 `==` 与 `!=`，以及 `operator<<` 输出 `h2e2`；全部通过打印 `all passed` 并返回 0，有失败返回 1 供 `ctest` 判定。
+  - 上面列出的问题都是靠这个测试找出来的：`Blacj` 拼写和 `#include "Types.h"` 路径错会让测试编译不过，`operator==` 无限递归会让测试一运行就崩溃（把递归改回去实测，测试进程退出码 139）。使用者修完后 `cmake --build` 通过，`ctest` 结果 1/1 Passed。
+  - 补充说明：本条记录里 AI 产出的文件是 `tests/core/test_types.cpp`；`src/core/Types.h`、`src/core/Types.cpp` 的修改由使用者自己完成。
