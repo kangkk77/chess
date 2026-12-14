@@ -150,7 +150,9 @@ class Board;
 class Piece {
 public:
     explicit Piece(Side side);
-    virtual ~Piece() = default;
+    virtual ~Piece();                           // 析构时计数减一，不能 = default
+    Piece(const Piece& other);                  // 复制出的棋子也计数，clone() 靠它
+    Piece& operator=(const Piece& other) = delete;   // 禁止赋值，防止通过基类引用切片
 
     Side side() const;
     virtual PieceType type() const = 0;
