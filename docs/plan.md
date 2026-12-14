@@ -150,7 +150,9 @@ class Board;
 class Piece {
 public:
     explicit Piece(Side side);
-    virtual ~Piece() = default;
+    virtual ~Piece();                           // 析构时计数减一，不能 = default
+    Piece(const Piece& other);                  // 复制出的棋子也计数，clone() 靠它
+    Piece& operator=(const Piece& other) = delete;   // 禁止赋值，防止通过基类引用切片
 
     Side side() const;
     virtual PieceType type() const = 0;
@@ -168,13 +170,38 @@ private:
 };
 
 // 派生类：General、Advisor、Elephant、Horse、Chariot、Cannon、Soldier，各一对文件
+```
 
+#### `src/core/PieceFactory.h`
+
+工厂单独一对文件（2026-12-14 定）：工厂要包含 7 个派生类的头文件，放进 `Piece.cpp` 会让基类依赖派生类。
+
+```cpp
+// 棋子工厂：全项目只有这里知道“哪种棋子对应哪个派生类”
 class PieceFactory {
 public:
+    // 按种类和阵营创建棋子
     static std::unique_ptr<Piece> create(PieceType type, Side side);
-    static std::unique_ptr<Piece> fromFenChar(char c);   // 'R' 红车，'r' 黑车，不认识返回空
+    // FEN 字母转棋子：大写红方、小写黑方，如 'R' 红车、'r' 黑车。不认识的字符返回空指针
+    static std::unique_ptr<Piece> fromFenChar(char c);
+    // 棋子转 FEN 字母，规则同上
+    static char toFenChar(const Piece& piece);
 };
 ```
+
+各棋子的显示用字、子力价值和 FEN 字母：
+
+| 派生类 | 红 / 黑用字 | `value()` | FEN 字母（红大写、黑小写） |
+|---|---|---|---|
+| `General` | 帅 / 将 | 10000 | K |
+| `Advisor` | 仕 / 士 | 200 | A |
+| `Elephant` | 相 / 象 | 200 | B |
+| `Horse` | 马 / 马 | 400 | N |
+| `Chariot` | 车 / 车 | 900 | R |
+| `Cannon` | 炮 / 炮 | 400 | C |
+| `Soldier` | 兵 / 卒 | 100 | P |
+
+子力价值取自 H. T. Lau, *Chinese Chess*, Tuttle Publishing, 1985, p.28（经英文维基百科 Xiangqi 词条转引），乘以 100；原表没有帅，10000 是自定的大数。兵过河后的加分放在 `Evaluator` 的位置分值表里。
 
 ### 5.3 `src/core/Board.h`
 

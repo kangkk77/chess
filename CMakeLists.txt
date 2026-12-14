@@ -11,7 +11,15 @@ target_link_libraries(chess PRIVATE Qt6::Widgets)
 add_library(chess_core STATIC
     src/core/Types.cpp
     src/core/Rules.cpp
-    src/core/Piece.cpp)
+    src/core/Piece.cpp
+    src/core/General.cpp
+    src/core/Advisor.cpp
+    src/core/Elephant.cpp
+    src/core/Horse.cpp
+    src/core/Chariot.cpp
+    src/core/Cannon.cpp
+    src/core/Soldier.cpp
+    src/core/PieceFactory.cpp)
 target_include_directories(chess_core PUBLIC src)
 
 enable_testing()
@@ -26,3 +34,7 @@ add_test(NAME core_rules COMMAND test_rules)
 add_executable(test_piece tests/core/test_piece.cpp)
 target_link_libraries(test_piece PRIVATE chess_core)
 add_test(NAME core_piece COMMAND test_piece)
+
+add_executable(test_piece_factory tests/core/test_piece_factory.cpp)
+target_link_libraries(test_piece_factory PRIVATE chess_core)
+add_test(NAME core_piece_factory COMMAND test_piece_factory)
