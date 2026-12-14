@@ -4,9 +4,7 @@
 - 负责模块：`src/core/`、`src/ai/`、`src/record/`、`tests/core/`
 
 记录规则见 [AGENTS.md](../../AGENTS.md) 第 6 节。AI 每次帮完忙会在本文件末尾追加一条，“使用者自己完成或修改的部分”由本人填写。期末写报告“附2 AI使用报告”时按本文件整理。
-
 ## 2026-12-08 编写 `src/core/Type.h`：基础类型、运算符重载和一步棋的流式输出
-
 - 工具：Trae + MiniMax-M3.1-flash
 - 让 AI 做了什么：
   - 辅助完成 `Position`、`Move` 的运算符重载：`Position` 的 `==`、`!=`，`Position + Offset`（走法生成里可以写成 `from + Offset{-1, 0}`），`Move` 的 `==`、`!=`。AI 讲解了重载的写法和用途，并给出写法建议。
@@ -30,3 +28,14 @@
   - `tests/core/test_types.cpp` 是 AI 生成的测试程序（使用者确认由 AI 生成）：用 `check(条件, 说明)` 逐条断言 `opposite`、`Position::isValid`、`Position + Offset`、`Position` 和 `Move` 的 `==` 与 `!=`，以及 `operator<<` 输出 `h2e2`；全部通过打印 `all passed` 并返回 0，有失败返回 1 供 `ctest` 判定。
   - 上面列出的问题都是靠这个测试找出来的：`Blacj` 拼写和 `#include "Types.h"` 路径错会让测试编译不过，`operator==` 无限递归会让测试一运行就崩溃（把递归改回去实测，测试进程退出码 139）。使用者修完后 `cmake --build` 通过，`ctest` 结果 1/1 Passed。
   - 补充说明：本条记录里 AI 产出的文件是 `tests/core/test_types.cpp`；`src/core/Types.h`、`src/core/Types.cpp` 的修改由使用者自己完成。
+
+## 2026-12-14 为 `Rules` 和 `Piece` 编写命令行测试并接入 CMake
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 新建 `tests/core/test_rules.cpp`：参照 `test_types.cpp` 的匿名命名空间 `failures` + `check()` 写法，测试 `rules::inPalace()`（红方九宫四角和中心、越界格子 `{6,4}`/`{8,2}`/`{8,6}`、红方查黑方九宫、黑方九宫、棋盘外 `{-1,4}`）和 `rules::hasCrossedRiver()`（红方第 5/6/4/0 行、黑方第 3/4/5 行、棋盘外格子）。
+  - 新建 `tests/core/test_piece.cpp`：在匿名命名空间写测试专用派生类 `TestPiece`，用 `override` 实现全部纯虚函数，`clone()` 返回 `std::make_unique<TestPiece>(*this)`；测试 `side()`、构造/拷贝构造/出作用域析构时 `Piece::liveCount()` 的变化、`std::unique_ptr<Piece>` 调用虚函数的动态绑定、`clone()` 返回新地址且阵营和种类不变、`reset()` 后计数减一，并以开头记下的 `Piece::liveCount()` 为基准比较。
+  - 修改 `CMakeLists.txt` 中成员 A 的部分：`chess_core` 加入 `src/core/Rules.cpp` 和 `src/core/Piece.cpp`，新增 `test_rules`（`core_rules`）和 `test_piece`（`core_piece`）两个测试。
+- AI 改动的文件：`tests/core/test_rules.cpp`、`tests/core/test_piece.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未改动 `src/` 下任何文件）
+- 解决了什么问题：用命令行测试验证九宫/过河边界判断以及 `Piece` 的 `static liveCount_` 计数、拷贝构造和虚函数多态行为；`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 3 个测试（`core_types`、`core_rules`、`core_piece`）全部通过。另外发现 `src/core/Rules.h/.cpp`、`src/core/Piece.h/.cpp` 缺少 AGENTS.md 要求的首行“负责人”注释，几个文件末尾没有换行，代码风格细节（如 `inPalace (` 括号前多空格）与约定不完全一致，仅反馈给使用者未修改。
+- 使用者自己完成或修改的部分：Rules、Piece 四个文件是自己录入的，你还按 review 改了函数名。

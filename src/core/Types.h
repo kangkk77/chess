@@ -3,7 +3,12 @@
 
 #include <iosfwd>
 
-// 棋盘
+//棋盘坐标约定（全项目统一，界面、AI、棋谱都按这个来）：
+//   行 row：0~9。第 0 行是黑方底线，第 9 行是红方底线；
+//           河界在第 4 行和第 5 行之间，0~4 行是黑方一侧，5~9 行是红方一侧。
+//   列 col：0~8，从红方看从左到右。
+//   红方“向前”是 row 减小，黑方“向前”是 row 增大。红方先走。
+//   和 ICCS 坐标的对应：列 a~i 就是 col 0~8，ICCS 行号 = 9 - row。
 constexpr int BOARD_ROWS = 10;
 constexpr int BOARD_COLS = 9;
 
