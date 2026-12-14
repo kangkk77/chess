@@ -39,3 +39,12 @@
 - AI 改动的文件：`tests/core/test_rules.cpp`、`tests/core/test_piece.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未改动 `src/` 下任何文件）
 - 解决了什么问题：用命令行测试验证九宫/过河边界判断以及 `Piece` 的 `static liveCount_` 计数、拷贝构造和虚函数多态行为；`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 3 个测试（`core_types`、`core_rules`、`core_piece`）全部通过。另外发现 `src/core/Rules.h/.cpp`、`src/core/Piece.h/.cpp` 缺少 AGENTS.md 要求的首行“负责人”注释，几个文件末尾没有换行，代码风格细节（如 `inPalace (` 括号前多空格）与约定不完全一致，仅反馈给使用者未修改。
 - 使用者自己完成或修改的部分：Rules、Piece 四个文件是自己录入的，你还按 review 改了函数名。
+## 2026-12-14 编写 `PieceFactory` 测试并接入 CMake
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 新建 `tests/core/test_piece_factory.cpp`：仿照 `test_piece.cpp` 写 `check()` 记录失败次数；写辅助函数 `checkPiece(PieceType type, Side side, const std::string& name, int value, char letter)`，检查 `PieceFactory::create()` 返回棋子的 `type()`、`side()`、`name()`、`value()`、`toFenChar()`、`clone()`（地址不同且类型和阵营不变）以及 `fromFenChar()`（非空且类型和阵营正确）。在 `main()` 中对红黑双方共 14 种棋子各调用一次 `checkPiece()`，并测试 `fromFenChar('x')`、`fromFenChar('1')`、`fromFenChar('/')` 返回空指针，最后检查 `Piece::liveCount()` 回到开头的值。
+  - 修改 `CMakeLists.txt` 中成员 A 的部分：`chess_core` 按顺序加入 `General.cpp`、`Advisor.cpp`、`Elephant.cpp`、`Horse.cpp`、`Chariot.cpp`、`Cannon.cpp`、`Soldier.cpp`、`PieceFactory.cpp`；新增测试程序 `test_piece_factory`（测试名 `core_piece_factory`）。
+- AI 改动的文件：`tests/core/test_piece_factory.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未改动 `src/` 下的棋子源码和 `docs/plan.md`）
+- 解决了什么问题：验证工厂按种类和阵营创建 7 种棋子的类型、显示用字、子力价值、FEN 字母互转和 `clone()` 行为，并通过 `Piece::liveCount()` 确认测试中创建的棋子都已自动释放；`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 4 个测试（`core_types`、`core_rules`、`core_piece`、`core_piece_factory`）全部通过。
+- 使用者自己完成或修改的部分：（由使用者填写）
