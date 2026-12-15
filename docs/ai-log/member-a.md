@@ -1,6 +1,6 @@
 # 成员 A 的 AI 使用记录
 
-- 姓名：（待填）
+- 姓名：吴康宇
 - 负责模块：`src/core/`、`src/ai/`、`src/record/`、`tests/core/`
 
 记录规则见 [AGENTS.md](../../AGENTS.md) 第 6 节。AI 每次帮完忙会在本文件末尾追加一条，“使用者自己完成或修改的部分”由本人填写。期末写报告“附2 AI使用报告”时按本文件整理。
@@ -47,4 +47,23 @@
   - 修改 `CMakeLists.txt` 中成员 A 的部分：`chess_core` 按顺序加入 `General.cpp`、`Advisor.cpp`、`Elephant.cpp`、`Horse.cpp`、`Chariot.cpp`、`Cannon.cpp`、`Soldier.cpp`、`PieceFactory.cpp`；新增测试程序 `test_piece_factory`（测试名 `core_piece_factory`）。
 - AI 改动的文件：`tests/core/test_piece_factory.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未改动 `src/` 下的棋子源码和 `docs/plan.md`）
 - 解决了什么问题：验证工厂按种类和阵营创建 7 种棋子的类型、显示用字、子力价值、FEN 字母互转和 `clone()` 行为，并通过 `Piece::liveCount()` 确认测试中创建的棋子都已自动释放；`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 4 个测试（`core_types`、`core_rules`、`core_piece`、`core_piece_factory`）全部通过。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 把 `Board.cpp` 加入 CMake 构建
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：检查项目后把 `CMakeLists.txt` 里 `chess_core` 静态库漏掉的 `src/core/Board.cpp` 补进去。
+- AI 改动的文件：`CMakeLists.txt`、`docs/ai-log/member-a.md`
+- 解决了什么问题：`Board.h`/`Board.cpp` 是新文件（`git status` 显示尚未跟踪），之前 `chess_core` 只列了 `Types.cpp`、`Rules.cpp` 和 7 个棋子加工厂的源文件，没有 `Board.cpp`，导致 `Board` 类的实现不会被编译进库。补上后 `cmake --build build` 重新配置并编译通过，`ctest --test-dir build --output-on-failure` 4 个测试全部通过。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 编写 `Board` 测试 `tests/core/test_board.cpp` 并接入 CMake
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 新建 `tests/core/test_board.cpp`：仿照 `test_piece_factory.cpp` 的匿名命名空间 `failures` 加 `check(bool, const char*)` 写法，并写了几个普通辅助函数：`countPieces()` 数棋盘上的棋子数、`isPieceAt()` 判断某格是否为指定阵营和种类、`fenThrowsInvalidArgument()` 检查 `Board::fromFen()` 是否抛 `std::invalid_argument`、`placeThrowsOutOfRange()` 和 `moveThrowsInvalidArgument()` 检查 `placePiece()` / `movePiece()` 的异常。
+  - 测试内容覆盖：空棋盘（`isEmpty`、`pieceAt` 越界、空棋盘 FEN）；放子、走子、吃子和 `takePiece`，以及每一步 `Piece::liveCount()` 的变化；`Board::standard()` 的 32 个子、FEN 和抽查格子；拷贝构造的深拷贝（地址不同、改副本不影响原棋盘）；拷贝赋值（重复赋值不残留旧子、`Board& same` 自赋值）；移动构造和移动赋值（不复制棋子、原棋盘变空）；FEN 来回转换；9 种格式错误的 FEN 都抛 `std::invalid_argument` 且不泄漏棋子。每组测试放在独立大括号内，结束后检查 `liveCount` 回到 `main()` 开头记下的基准值。
+  - 检查 `CMakeLists.txt` 时发现还没有 `test_board` 的构建和测试注册（与需求描述不一致），补上了 `add_executable(test_board tests/core/test_board.cpp)`、`target_link_libraries(test_board PRIVATE chess_core)`、`add_test(NAME core_board COMMAND test_board)`。
+- AI 改动的文件：`tests/core/test_board.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未改动 `src/core/Board.h`、`src/core/Board.cpp` 和 `docs/plan.md`）
+- 解决了什么问题：验证 `Board` 的棋子存放、五个特殊成员函数、`toFen()`/`fromFen()` 和异常行为，并通过 `Piece::liveCount()` 确认拷贝、移动、吃子、`takePiece` 和 `fromFen()` 抛异常时都没有泄漏棋子；`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 5 个测试（`core_types`、`core_rules`、`core_piece`、`core_piece_factory`、`core_board`）全部通过。
 - 使用者自己完成或修改的部分：（由使用者填写）
