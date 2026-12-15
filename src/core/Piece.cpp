@@ -1,5 +1,5 @@
 #include "Piece.h"
-
+#include "Board.h"
 int Piece::liveCount_ = 0;
 
 Piece::Piece(Side side) : side_(side) {
@@ -20,4 +20,15 @@ Side Piece::side() const {
 
 int Piece::liveCount() {
     return liveCount_;
+}
+
+bool Piece::canLandOn(const Board& board,Position to) const {
+    if(!to.isValid()) {
+        return false;
+    }
+    const Piece* target = board.pieceAt(to);
+    if(target == nullptr) {
+        return true;
+    }
+    return target->side()!=side();
 }

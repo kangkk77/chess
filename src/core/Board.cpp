@@ -3,7 +3,8 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
-
+#include <algorithm>
+#include <vector>
 #include "PieceFactory.h"
 
 Board::Board() {}
@@ -90,7 +91,55 @@ std::unique_ptr<Piece> Board::movePiece(const Move& move) {
     placePiece(move.to, takePiece(move.from));
     return captured;
 }
+Position Board::findGeneral (Side side) const {
+    for(int row=0;row<BOARD_ROWS;row++) {
+        for(int col=0;col<BOARD_COLS;col++) {
+            const Piece* piece = cells_[row][col].get();
+            if(piece!=nullptr && piece->type()== PieceType::General && piece->side()==side) {
+                return Position{row,col};
+            }
+        }
+    }
+    return Position {};
+}
 
+bool Board::isAttackedBy (Position pos,Side attacker) const {
+    for(int row=0;row<BOARD_ROWS;row++) {
+        for(int col=0;col<BOARD_COLS;col++) {
+            const Piece* piece = cells_[row][col].get();
+            if(piece == nullptr || piece->side()!= attacker) continue;
+            std::vector<Position> moves = piece->candidateMoves(*this, Position{row, col});
+            if (std::find(moves.begin(), moves.end(), pos) != moves.end()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool Board::isInCheck(Side side) const {
+    Position general = findGeneral(side);
+    if (!general.isValid()) {
+        return false;
+    }
+    // 情况 1：帅被对方的某个子攻击
+    if (isAttackedBy(general, opposite(side))) {
+        return true;
+    }
+    // 情况 2：将帅照面。
+    Position enemy = findGeneral(opposite(side));
+    if (!enemy.isValid() || enemy.col != general.col) {
+        return false;
+    }
+    int top = std::min(general.row, enemy.row);
+    int bottom = std::max(general.row, enemy.row);
+    for (int row = top + 1; row < bottom; ++row) {
+        if (!isEmpty(Position{row, general.col})) {
+            return false;
+        }
+    }
+    return true;
+}
 // FEN 摆放部分：从第 0 行写到第 9 行，行与行之间用 '/' 隔开；
 // 每行从左到右，棋子写字母，连续的空格写成数字
 std::string Board::toFen() const {

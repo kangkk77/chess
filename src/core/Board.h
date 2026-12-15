@@ -19,6 +19,9 @@ public:
     void placePiece(Position pos, std::unique_ptr<Piece> piece);
     std::unique_ptr<Piece> takePiece(Position pos);
     std::unique_ptr<Piece> movePiece(const Move& move);
+    Position findGeneral (Side side) const;
+    bool isAttackedBy (Position pos,Side attacker) const;
+    bool isInCheck(Side side) const;
     std::string toFen() const;
     static Board fromFen(const std::string& fen);
 

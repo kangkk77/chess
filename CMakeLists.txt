@@ -43,3 +43,11 @@ add_test(NAME core_piece_factory COMMAND test_piece_factory)
 add_executable(test_board tests/core/test_board.cpp)
 target_link_libraries(test_board PRIVATE chess_core)
 add_test(NAME core_board COMMAND test_board)
+
+add_executable(test_moves tests/core/test_moves.cpp)
+target_link_libraries(test_moves PRIVATE chess_core)
+add_test(NAME core_moves COMMAND test_moves)
+
+add_executable(test_check tests/core/test_check.cpp)
+target_link_libraries(test_check PRIVATE chess_core)
+add_test(NAME core_check COMMAND test_check)
