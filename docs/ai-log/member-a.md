@@ -67,3 +67,30 @@
 - AI 改动的文件：`tests/core/test_board.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未改动 `src/core/Board.h`、`src/core/Board.cpp` 和 `docs/plan.md`）
 - 解决了什么问题：验证 `Board` 的棋子存放、五个特殊成员函数、`toFen()`/`fromFen()` 和异常行为，并通过 `Piece::liveCount()` 确认拷贝、移动、吃子、`takePiece` 和 `fromFen()` 抛异常时都没有泄漏棋子；`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 5 个测试（`core_types`、`core_rules`、`core_piece`、`core_piece_factory`、`core_board`）全部通过。
 - 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 实现 7 种棋子的走法生成 `candidateMoves`
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：按中国象棋规则补全 7 个棋子派生类的 `candidateMoves(const Board&, Position)`：`General` 和 `Advisor` 用九宫范围判断加横竖/斜向一步偏移；`Elephant` 用 `steps`/`eyes` 数组判断田字走法、不能过河和塞象眼；`Horse` 用 `jumps`/`legs` 数组判断日字走法和蹩马腿；`Chariot` 四方向 `while (to.isValid())` 逐格扫描，空格继续、遇子停在第一格；`Cannon` 四方向逐格扫描并用 `jumped` 标记是否越过炮架，越过前空格可走、越过后的第一个棋子可吃；`Soldier` 按阵营向前一格，`hasCrossedRiver(from, side())` 为真时再加左右各一格，不生成后退。每个函数都只调用现成的 `canLandOn()`、`rules::inPalace()`、`rules::hasCrossedRiver()`、`board.isEmpty()`，并补上需要的 `<vector>`、`Board.h`、`Rules.h` 头文件。
+- AI 改动的文件：`src/core/General.cpp`、`src/core/Advisor.cpp`、`src/core/Elephant.cpp`、`src/core/Horse.cpp`、`src/core/Chariot.cpp`、`src/core/Cannon.cpp`、`src/core/Soldier.cpp`、`docs/ai-log/member-a.md`（只改这 7 个文件里的 `candidateMoves` 和所需 `#include`，未动头文件和其他函数）
+- 解决了什么问题：把 7 种棋子的候选落点生成从空实现补成可用实现，统一排除出界和己方棋子；不检查走后是否被将军、也不处理将帅照面（留给后续规则函数）。`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 5 个已有测试全部通过（现有测试未覆盖 `candidateMoves`，还需补走法测试）。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 在 CMakeLists.txt 中接入走法测试 `test_moves`
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：按截图要求在 `CMakeLists.txt` 末尾 `test_board` 那段后面追加 `add_executable(test_moves tests/core/test_moves.cpp)`、`target_link_libraries(test_moves PRIVATE chess_core)`、`add_test(NAME core_moves COMMAND test_moves)`。
+- AI 改动的文件：`CMakeLists.txt`、`docs/ai-log/member-a.md`
+- 解决了什么问题：把走法测试程序 `tests/core/test_moves.cpp` 接入构建和 `ctest`，测试名为 `core_moves`。当前仓库里还没有 `tests/core/test_moves.cpp`，所以暂时无法配置/编译通过，等该测试文件写好后再运行构建验证。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 编写棋子走法测试 `tests/core/test_moves.cpp`
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 新建 `tests/core/test_moves.cpp`，沿用 `test_board.cpp` 的匿名命名空间 `failures` 和 `check(bool, const char*)` 风格；写辅助函数 `put(Board&, char, int, int)` 调用 `PieceFactory::fromFenChar()` 摆子、`movesOf()` 取某格棋子的候选落点、`hasMove()` 用 `std::find` 判断落点是否存在（不要求顺序）。
+  - 每种棋子一个测试函数：`testGeneral` 测红帅九宫中心和角上、不能出九宫/斜走、黑将九宫；`testAdvisor` 测中心 4 步、角上 1 步；`testElephant` 测 4 步、塞象眼、红相和黑象不能过河、黑象 4 步；`testHorse` 测空旷 8 步、蹩马腿少 2 步、角上 2 步、吃对方子、不能落自己子；`testChariot` 测空盘 17 步、被己方子挡住、吃对方子不能越过；`testCannon` 测空盘 17 步、隔一子吃、紧挨子不能吃、炮架后空格不能停、隔两子不能吃后面的子、炮架后为己方子、己方子作炮架；`testSoldier` 测红兵未过河/过河、不能后退、底线只能左右、边线不出界、黑卒未过河和过河。
+  - 新增 `testStandardOpening`：统计 `Board::standard()` 开局所有红子和黑子的 `candidateMoves` 个数之和，分别检查为 44。
+- AI 改动的文件：`tests/core/test_moves.cpp`、`docs/ai-log/member-a.md`
+- 解决了什么问题：为 7 种棋子的 `candidateMoves` 补上命令行测试，覆盖九宫、过河、塞象眼、蹩马腿、车炮挡子与炮架等规则；`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 6 个测试全部通过（含新增的 `core_moves`）。
+- 使用者自己完成或修改的部分：（由使用者填写）
