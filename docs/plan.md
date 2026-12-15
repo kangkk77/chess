@@ -164,6 +164,10 @@ public:
 
     static int liveCount();                     // 当前存活的棋子对象数，测试检查内存泄漏用
 
+protected:
+    // 给派生类生成走法时用：to 在棋盘内，并且是空格或对方的子，返回 true（2026-12-14 加）
+    bool canLandOn(const Board& board, Position to) const;
+
 private:
     Side side_;
     static int liveCount_;                      // 构造时加一、析构时减一，在 Piece.cpp 里定义
@@ -394,7 +398,7 @@ A 的工作前紧后松（B 要用 core），B 的工作前松后紧（集成和
 - **策略模式**：两种 AI 都继承 `AIStrategy`，B 那边只认基类指针，换 AI 不改调用代码。
 - **工厂**：`PieceFactory`、`AIFactory`。
 - **运算符重载**：`Position`、`Move` 的 `==`。
-- **STL**：`array`、`vector`、`optional`、`any_of`（判断困毙）、`find_if`（找将帅）、`<random>`（随机选走法）。
+- **STL**：`array`、`vector`、`optional`、`any_of`（判断困毙）、`<random>`（随机选走法）。
 - **文件操作**：棋谱的写出、逐行解析、格式错误处理。
 - **算法**：走法生成、送将过滤、将死和困毙判定、贪心 AI 选步，报告里可以配流程图。α-β 搜索写进“改进方向”。
 
@@ -466,7 +470,7 @@ A 的工作前紧后松（B 要用 core），B 的工作前松后紧（集成和
 | 组合（has-a）和生命周期 | 实验 3 任务 1（`Window` 和 `Button`） | `ChessGame` 拥有 `Board`，`GameController` 拥有 `ChessGame` 和两个 `Player`，`AIPlayer` 拥有 `AIStrategy`，这些是组合。`BoardWidget` 只拿着指向 `ChessGame` 的 const 指针，不管它的生命周期，这是关联。类图上要画成不同的线 | 两人 |
 | public 和 private 的取舍 | 实验 3 任务 1 问题 2 | 只把调用方需要的函数设为 public。“走完这步后自己是否被将军”这类内部检查设为 private，外面只能调用 `isLegal()` | 两人 |
 | `array`、`vector`、`string` | 实验 3 | 棋盘用 `std::array` 定长二维数组；走法列表和历史记录用 `vector` | 两人 |
-| 算法库加 lambda：`any_of`、`find_if`、`sort`、`count_if` | 实验 3 任务 1 问题 4、任务 5 | `any_of` 判断是否还有合法走法（困毙）；`find_if` 找将帅位置；`count_if` 统计战绩里的胜局数 | 两人 |
+| 算法库加 lambda：`any_of`、`sort`、`count_if` | 实验 3 任务 1 问题 4、任务 5 | `any_of` 判断是否还有合法走法（困毙）；`count_if` 统计战绩里的胜局数 | 两人 |
 | `push_back` 和 `emplace_back` | 实验 3 任务 1 问题 4 | 生成走法、记录历史时用 `emplace_back(from, to)` 原地构造（所以 `Move` 写了构造函数） | 两人 |
 | `vector` 和 `map` 的取舍 | 实验 3 任务 1 问题 5 | 战绩按“模式 + 难度”存在 `std::map` 里，显示时自动有序；报告里可以对比用 `vector` 存要自己排序 | B |
 | 多文件结构、声明和实现分离 | 实验 2、3 | 一个类一对文件。头文件里能用前置声明就不 include（`Piece.h` 里只写 `class Board;`），改一个头文件时不用重新编译一大片 | 两人 |
