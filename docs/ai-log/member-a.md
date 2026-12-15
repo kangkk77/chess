@@ -94,3 +94,19 @@
 - AI 改动的文件：`tests/core/test_moves.cpp`、`docs/ai-log/member-a.md`
 - 解决了什么问题：为 7 种棋子的 `candidateMoves` 补上命令行测试，覆盖九宫、过河、塞象眼、蹩马腿、车炮挡子与炮架等规则；`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 6 个测试全部通过（含新增的 `core_moves`）。
 - 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 编写将军与帅将照面测试 `tests/core/test_check.cpp`
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：新建 `tests/core/test_check.cpp`，沿用 `test_moves.cpp` 的 `failures`、`check()` 和 `put()` 写法，测试 `Board::findGeneral()`（标准开局、帅将不在原位、空棋盘、只有一方有帅）、`Board::isAttackedBy()`（车直攻和挡子、用错 attacker 阵营、马日字和蹩马腿、炮无炮架/一个炮架/己方炮架/隔两个子）、`Board::isInCheck()`（标准开局、车马炮过河卒将军、蹩马腿不算将军、卒在帅身后不算将军、只有一方被将军、无帅返回 false）以及将帅照面（同列全空双方被将军但不算普通攻击、中间有子、不同列、双方离开底线仍照面）。在 `CMakeLists.txt` 末尾加入 `test_check` 可执行文件和 `core_check` 测试。
+- AI 改动的文件：`tests/core/test_check.cpp`、`CMakeLists.txt`、`docs/ai-log/member-a.md`（未修改 `src/` 下任何文件）
+- 解决了什么问题：补上将军、被攻击和将帅照面的测试。运行时 `test_check` 有 4 条期望 `isAttackedBy()` 返回 false 的检查失败，原因在 `src/core/Board.cpp` 的 `isAttackedBy()` 末尾缺少 `return false;`，编译器也报了 `-Wreturn-type` 警告；按要求没有改 `src/`，需要使用者自己在该函数循环结束后补上 `return false;`。其余 6 个已有测试全部通过。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-14 梳理成员 A 复习路线，学习棋子对象的构造与封装
+
+- 工具：Codex
+- 让 AI 做了什么：对照 docs/plan.md 第 6、7 节和 src/core 下的 Piece、Horse，讲解构造顺序、访问权限、const、static 和虚函数调用。
+- AI 改动的文件：docs/ai-log/member-a.md（仅追加本条）
+- 解决了什么问题：区分每匹马的阵营和所有棋子共享的计数，理解派生类如何复用落点判断。
+- 使用者自己完成或修改的部分：（由使用者填写）
