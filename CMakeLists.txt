@@ -11,6 +11,7 @@ target_link_libraries(chess PRIVATE Qt6::Widgets)
 add_library(chess_core STATIC
     src/core/Types.cpp
     src/core/Rules.cpp
+    src/core/Board.cpp
     src/core/Piece.cpp
     src/core/General.cpp
     src/core/Advisor.cpp
@@ -38,3 +39,7 @@ add_test(NAME core_piece COMMAND test_piece)
 add_executable(test_piece_factory tests/core/test_piece_factory.cpp)
 target_link_libraries(test_piece_factory PRIVATE chess_core)
 add_test(NAME core_piece_factory COMMAND test_piece_factory)
+
+add_executable(test_board tests/core/test_board.cpp)
+target_link_libraries(test_board PRIVATE chess_core)
+add_test(NAME core_board COMMAND test_board)

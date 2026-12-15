@@ -1,0 +1,149 @@
+#include "Board.h"
+
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "PieceFactory.h"
+
+Board::Board() {}
+
+Board Board::standard() {
+    // 标准开局的 FEN：第一段是黑方底线（第 0 行），最后一段是红方底线（第 9 行）
+    return fromFen("rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR");
+}
+
+Board::Board(const Board& other) {
+    copyFrom(other);
+}
+
+Board& Board::operator=(const Board& other) {
+    if (this != &other) {  // 自己赋值给自己时什么都不做
+        copyFrom(other);
+    }
+    return *this;
+}
+
+Board::Board(Board&& other) noexcept {
+    moveFrom(other);
+}
+
+Board& Board::operator=(Board&& other) noexcept {
+    if (this != &other) {
+        moveFrom(other);
+    }
+    return *this;
+}
+
+// unique_ptr 会自己释放棋子，析构函数里不用写任何东西
+Board::~Board() {}
+
+void Board::copyFrom(const Board& other) {
+    for (int row = 0; row < BOARD_ROWS; ++row) {
+        for (int col = 0; col < BOARD_COLS; ++col) {
+            if (other.cells_[row][col] != nullptr) {
+                cells_[row][col] = other.cells_[row][col]->clone();  // 深拷贝
+            } else {
+                cells_[row][col] = nullptr;
+            }
+        }
+    }
+}
+void Board::moveFrom(Board& other) {
+    for (int row = 0; row < BOARD_ROWS; ++row) {
+        for (int col = 0; col < BOARD_COLS; ++col) {
+            cells_[row][col] = std::move(other.cells_[row][col]);
+        }
+    }
+}
+
+const Piece* Board::pieceAt(Position pos) const {
+    if (!pos.isValid()) {
+        return nullptr;
+    }
+    return cells_[pos.row][pos.col].get();
+}
+
+bool Board::isEmpty(Position pos) const {
+    return pos.isValid() && cells_[pos.row][pos.col] == nullptr;
+}
+
+void Board::placePiece(Position pos, std::unique_ptr<Piece> piece) {
+    if (!pos.isValid()) {
+        throw std::out_of_range("Board::placePiece: 位置不在棋盘内");
+    }
+    cells_[pos.row][pos.col] = std::move(piece);
+}
+
+std::unique_ptr<Piece> Board::takePiece(Position pos) {
+    if (!pos.isValid()) {
+        throw std::out_of_range("Board::takePiece: 位置不在棋盘内");
+    }
+    return std::move(cells_[pos.row][pos.col]);
+}
+
+std::unique_ptr<Piece> Board::movePiece(const Move& move) {
+    if (pieceAt(move.from) == nullptr) {
+        throw std::invalid_argument("Board::movePiece: 起点没有棋子");
+    }
+    std::unique_ptr<Piece> captured = takePiece(move.to);  // 终点原来的子（可能是空）
+    placePiece(move.to, takePiece(move.from));
+    return captured;
+}
+
+// FEN 摆放部分：从第 0 行写到第 9 行，行与行之间用 '/' 隔开；
+// 每行从左到右，棋子写字母，连续的空格写成数字
+std::string Board::toFen() const {
+    std::string fen;
+    for (int row = 0; row < BOARD_ROWS; ++row) {
+        int empty = 0;
+        for (int col = 0; col < BOARD_COLS; ++col) {
+            const Piece* piece = cells_[row][col].get();
+            if (piece == nullptr) {
+                ++empty;
+            } else {
+                if (empty > 0) {
+                    fen += std::to_string(empty);
+                    empty = 0;
+                }
+                fen += PieceFactory::toFenChar(*piece);
+            }
+        }
+        if (empty > 0) {
+            fen += std::to_string(empty);
+        }
+        if (row < BOARD_ROWS - 1) {
+            fen += '/';
+        }
+    }
+    return fen;
+}
+Board Board::fromFen(const std::string& fen) {
+    Board board;
+    int row = 0;
+    int col = 0;
+    for (char c : fen) {
+        if (c == '/') {
+            if (col != BOARD_COLS) {
+                throw std::invalid_argument("FEN 格式错误：某一行不是 9 格");
+            }
+            ++row;
+            col = 0;
+        } else if (c >= '1' && c <= '9') {
+            col += c - '0'; 
+        } else {
+            // 字母：在当前格放一个棋子
+            std::unique_ptr<Piece> piece = PieceFactory::fromFenChar(c);
+            Position pos{row, col};
+            if (piece == nullptr || !pos.isValid()) {
+                throw std::invalid_argument("FEN 格式错误：不认识的字符，或棋子超出棋盘");
+            }
+            board.placePiece(pos, std::move(piece));
+            ++col;
+        }
+    }
+    if (row != BOARD_ROWS - 1 || col != BOARD_COLS) {
+        throw std::invalid_argument("FEN 格式错误：不是 10 行 9 列");
+    }
+    return board;
+}
