@@ -60,3 +60,13 @@ add_test(NAME core_game COMMAND test_game)
 add_executable(test_game_status tests/core/test_game_status.cpp)
 target_link_libraries(test_game_status PRIVATE chess_core)
 add_test(NAME core_game_status COMMAND test_game_status)
+
+add_library(chess_ai STATIC
+    src/ai/RandomStrategy.cpp
+    src/ai/GreedyStrategy.cpp
+    src/ai/AIFactory.cpp)
+target_link_libraries(chess_ai PUBLIC chess_core)
+
+add_executable(test_ai tests/core/test_ai.cpp)
+target_link_libraries(test_ai PRIVATE chess_ai)
+add_test(NAME ai COMMAND test_ai)
