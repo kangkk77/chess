@@ -1,3 +1,4 @@
+// 负责人：成员 A（棋子工厂：种类/阵营与具体派生类、FEN 字母的转换）
 #include "PieceFactory.h"
 #include "Advisor.h"
 #include "Cannon.h"
@@ -7,6 +8,7 @@
 #include "Horse.h"
 #include "Soldier.h"
 
+// 按种类创建对应派生类；工厂是唯一包含所有派生类头文件的地方。
 std::unique_ptr<Piece> PieceFactory::create(PieceType type, Side side) {
     switch (type) {
     case PieceType::General:
@@ -27,6 +29,7 @@ std::unique_ptr<Piece> PieceFactory::create(PieceType type, Side side) {
     return nullptr;
 }
 
+// FEN 约定：大写字母是红方，小写字母是黑方；先把小写转成大写再统一查表。
 std::unique_ptr<Piece> PieceFactory::fromFenChar(char c) {
     Side side = Side::Red;
     if (c >= 'a' && c <= 'z') {
@@ -52,6 +55,7 @@ std::unique_ptr<Piece> PieceFactory::fromFenChar(char c) {
         return nullptr;
     }
 }
+// 先按棋子种类取大写字母，再按黑方转成小写，保证红黑方 FEN 字母约定一致。
 char PieceFactory::toFenChar(const Piece& piece) {
     char letter = ' ';
     switch (piece.type()) {

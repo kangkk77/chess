@@ -1,7 +1,9 @@
+// 负责人：成员 A（棋子：仕/士）
 #include "Advisor.h"
 #include <vector>
 #include "Rules.h"
 
+// 基类 Piece 保存阵营并维护存活计数，这里只需要把阵营传给基类。
 Advisor::Advisor(Side side) : Piece(side) {}
 
 PieceType Advisor::type() const {
@@ -30,6 +32,7 @@ std::vector<Position> Advisor::candidateMoves(const Board& board, Position from)
     return moves;
 }
 
+// 用拷贝构造创建同阵营的新对象；Piece 的拷贝构造会让存活计数加一。
 std::unique_ptr<Piece> Advisor::clone() const {
     return std::make_unique<Advisor>(*this);
 }

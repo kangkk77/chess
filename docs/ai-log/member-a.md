@@ -128,3 +128,15 @@
 - AI 改动的文件：`docs/ai-log/member-a.md`（未修改源码和测试文件）
 - 解决了什么问题：确认 `test_game_status` 输出 `all passed`，全部 9 个测试（含 `core_game_status`）100% 通过。
 - 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-16 为成员 A 的 `src/core/` 全部类文件补充注释
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 给 `src/core/` 下全部 26 个 `.h`/`.cpp` 文件补注释，并统一补上第一行 `// 负责人：成员 A（...）`。
+  - 头文件中补充了每个类的职责简介、public 函数的作用/返回值/失败行为，以及私有成员和辅助函数的说明；实现了 7 种棋子的头文件和源文件补充了各自走法规则、价值，以及“`candidateMoves()` 不检查送将，由 `ChessGame` 统一过滤”的说明。
+  - `Piece.h`/`Piece.cpp` 补充了抽象基类职责、`liveCount_` 计数用途、禁止赋值和 `canLandOn()` 规则；`Board.h`/`Board.cpp` 补充了深拷贝/移动语义、取放子异常、将帅照面单独判断、FEN 读写格式；`ChessGame.h`/`ChessGame.cpp` 补充了走棋、悔棋（恢复被吃子和重置状态）、认输、将死/困毙判定和 FEN 说明；`Rules`、`Types`、`PieceFactory` 补充了规则工具、坐标枚举和工厂转换说明。
+  - 未修改 `tests/`、`src/ui/` 和任何代码逻辑，只增改注释。
+- AI 改动的文件：`src/core/` 下 26 个 `.h`/`.cpp` 文件、`docs/ai-log/member-a.md`
+- 解决了什么问题：代码回看时能快速了解每个类的职责、公共接口用法和特殊处理（深拷贝、指针所有权、将帅照面、困毙判负、FEN 格式等）；重新编译通过，`ctest --test-dir build --output-on-failure` 9 个测试全部通过。
+- 使用者自己完成或修改的部分：（由使用者填写）
