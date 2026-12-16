@@ -4,7 +4,7 @@ project(ChineseChess LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
 add_executable(chess src/main.cpp src/ui/MainWindow.cpp)
 target_link_libraries(chess PRIVATE Qt6::Widgets)
 
@@ -70,3 +70,12 @@ target_link_libraries(chess_ai PUBLIC chess_core)
 add_executable(test_ai tests/core/test_ai.cpp)
 target_link_libraries(test_ai PRIVATE chess_ai)
 add_test(NAME ai COMMAND test_ai)
+
+add_library(chess_record STATIC
+    src/record/Iccs.cpp
+    src/record/GameRecord.cpp)
+target_link_libraries(chess_record PUBLIC chess_core Qt6::Core)
+
+add_executable(test_record tests/core/test_record.cpp)
+target_link_libraries(test_record PRIVATE chess_record)
+add_test(NAME record COMMAND test_record)

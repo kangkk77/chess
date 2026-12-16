@@ -382,6 +382,7 @@ A 的工作前紧后松（B 要用 core），B 的工作前松后紧（集成和
 | `RandomStrategy` | 简单档：从合法走法里随机选一步。`ChessGame` 写完就先交给 B 联调 |
 | `GreedyStrategy` | 普通档：能吃子就吃 `value()` 最大的子，不能吃就随机走 |
 | `AIFactory` | 按难度创建策略 |
+| `iccs` 命名空间 | ICCS 坐标（如 h2e2）和 `Move` 互相转换，棋谱存档读档用 |
 | `GameRecord` | 棋谱文件读写、解析 |
 
 报告里能写的面向对象内容：
