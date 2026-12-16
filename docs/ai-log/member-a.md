@@ -103,10 +103,28 @@
 - 解决了什么问题：补上将军、被攻击和将帅照面的测试。运行时 `test_check` 有 4 条期望 `isAttackedBy()` 返回 false 的检查失败，原因在 `src/core/Board.cpp` 的 `isAttackedBy()` 末尾缺少 `return false;`，编译器也报了 `-Wreturn-type` 警告；按要求没有改 `src/`，需要使用者自己在该函数循环结束后补上 `return false;`。其余 6 个已有测试全部通过。
 - 使用者自己完成或修改的部分：（由使用者填写）
 
-## 2026-12-14 梳理成员 A 复习路线，学习棋子对象的构造与封装
+## 2026-12-14 将 ChessGame 接入构建并编写对局测试 `tests/core/test_game.cpp`
 
-- 工具：Codex
-- 让 AI 做了什么：对照 docs/plan.md 第 6、7 节和 src/core 下的 Piece、Horse，讲解构造顺序、访问权限、const、static 和虚函数调用。
-- AI 改动的文件：docs/ai-log/member-a.md（仅追加本条）
-- 解决了什么问题：区分每匹马的阵营和所有棋子共享的计数，理解派生类如何复用落点判断。
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：按截图要求在 `CMakeLists.txt` 的 `chess_core` 库文件列表里、`src/core/PieceFactory.cpp` 下一行加上 `src/core/ChessGame.cpp` 并把右括号移到这一行末尾；在文件末尾追加 `test_game` 可执行文件和 `core_game` 测试。新建 `tests/core/test_game.cpp`，沿用匿名命名空间 `failures`、`check()`、`put()` 风格，编写测试函数：`testOpening` 测开局状态和 44 步；`testMoveCount` 用递归 `countMoves()` 测 depth 1/2/3 为 44/1920/79666 且局面复原；`testLegalMovesFrom` 测开局马炮走法数、空格、对方棋子、越界坐标（`ChessGame` 实际方法名为 `legaMovesFrom`）；`testIllegalMovesRejected` 测四类非法走子和开局 `undoMove()` 返回 false；`testSelfCheckRejected` 测送将走法被拒绝；`testFacingGeneralsRejected` 测走开挡子照面和帅移入同列被拒绝；`testHistoryAndCheck` 测 `MoveRecord` 字段、`givesCheck` 和 `isInCheck()`；`testUndoRestores` 测三步吃子后逐步悔棋还原 FEN、轮次和黑卒；`testLiveCountNoLeak` 测 `Piece::liveCount()` 在新建、吃子、深拷贝、悔棋和 `legalMoves()` 后的变化以及作用域结束恢复；`testBlackStarts` 测指定黑方先走的 44 步和起点都是黑子。
+- AI 改动的文件：`CMakeLists.txt`、`tests/core/test_game.cpp`、`docs/ai-log/member-a.md`（未修改 `src/` 下任何文件）
+- 解决了什么问题：把 `ChessGame.cpp` 编入 `chess_core` 库并补齐对局控制、悔棋、历史记录、将军记录和棋子计数不泄漏的命令行测试。`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 全部 8 个测试通过（其中 `core_game` 耗时约 4 秒，主要花在 depth=3 的走法统计）。注意 `ChessGame.h` 里方法名拼写是 `legaMovesFrom`（少一个 l），测试按现有接口调用，没有改头文件。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-16 编写对局状态、认输与 FEN 测试 `tests/core/test_game_status.cpp`
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 新建 `tests/core/test_game_status.cpp`，沿用 `test_game.cpp` 的匿名命名空间 `failures`、`check(bool, const char*)` 和 `put()` 写法；增加了构造局面的辅助函数 `mateInOneBoard()`、`checkmatedBoard()`、`redStalematedBoard()`、`blackStalematedBoard()` 和检查异常的 `fenThrowsInvalidArgument()`。
+  - 测试内容覆盖：`testOpening()` 检查开局状态为 `Playing`、`EndReason::None` 和 FEN 带 `w`；`testCheckmateAfterMove()` 走一步红车将死黑方，检查判红方胜、原因 `Checkmate` 且黑方无合法走法；`testStalemate()` 分别构造红方、黑方没被将军但无路可走的困毙局面；`testDecidedPositionConstruction()` 直接构造已分胜负局面；`testUndoAfterCheckmate()` 检查将死后悔棋回到 `Playing`；`testResign()` 检查双方认输判负、认输后不能走子且局面不变、对局结束后再认输无效、走棋后认输再悔棋撤销认输；`testFenRoundTrip()` 检查走一步后 FEN 走子方变化、`fromFen()` 读回局面和走子方一致且历史为空、从将死/困毙 FEN 读入直接判出结果；`testMalformedFen()` 检查 14 种格式错误的 FEN 都抛出 `std::invalid_argument`。
+- AI 改动的文件：`tests/core/test_game_status.cpp`、`docs/ai-log/member-a.md`（未修改 `src/` 和 `CMakeLists.txt`）
+- 解决了什么问题：为 `ChessGame` 的胜负判定、认输、悔棋恢复状态和 FEN 读写补充命令行测试。`test_game_status` 能编译通过，但运行时失败：`ChessGame::makeMove()` 走完棋没有调用 `updateStatus()`，所以一步将死后 `status()` 仍为 `Playing`、`endReason()` 仍为 `None`；另外 `makeMove()` 没有在 `status_ != Playing` 时拒绝走子，导致认输后仍能走棋。按要求未改 `src/core/ChessGame.cpp`，这两处需要另行修复。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-16 重跑 `test_game_status` 与全部核心测试
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：使用者修复 `ChessGame::makeMove()` 后，重新编译并运行 `test_game_status`，再运行全部 `ctest` 测试。
+- AI 改动的文件：`docs/ai-log/member-a.md`（未修改源码和测试文件）
+- 解决了什么问题：确认 `test_game_status` 输出 `all passed`，全部 9 个测试（含 `core_game_status`）100% 通过。
 - 使用者自己完成或修改的部分：（由使用者填写）

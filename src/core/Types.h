@@ -56,7 +56,7 @@ struct Move {
 std::ostream& operator<<(std::ostream& os, const Move& move);
 
 // 对局状态
-enum class GameStatus { Playing, RedWin, BlackWin, Draw };
+enum class GameStatus { Playing, RedWin, BlackWin };
 
-// 结束原因：将死、困毙、认输、步数用尽（选做 4“60 回合无吃子判和”才用到）
-enum class EndReason { None, Checkmate, Stalemate, Resign, MoveLimit };
+// 结束原因：将死、困毙、认输
+enum class EndReason { None, Checkmate, Stalemate, Resign};

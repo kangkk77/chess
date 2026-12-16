@@ -20,7 +20,8 @@ add_library(chess_core STATIC
     src/core/Chariot.cpp
     src/core/Cannon.cpp
     src/core/Soldier.cpp
-    src/core/PieceFactory.cpp)
+    src/core/PieceFactory.cpp
+    src/core/ChessGame.cpp)
 target_include_directories(chess_core PUBLIC src)
 
 enable_testing()
@@ -51,3 +52,11 @@ add_test(NAME core_moves COMMAND test_moves)
 add_executable(test_check tests/core/test_check.cpp)
 target_link_libraries(test_check PRIVATE chess_core)
 add_test(NAME core_check COMMAND test_check)
+
+add_executable(test_game tests/core/test_game.cpp)
+target_link_libraries(test_game PRIVATE chess_core)
+add_test(NAME core_game COMMAND test_game)
+
+add_executable(test_game_status tests/core/test_game_status.cpp)
+target_link_libraries(test_game_status PRIVATE chess_core)
+add_test(NAME core_game_status COMMAND test_game_status)
