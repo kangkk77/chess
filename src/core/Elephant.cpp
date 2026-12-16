@@ -1,8 +1,10 @@
+// 负责人：成员 A（棋子：相/象）
 #include "Elephant.h"
 #include <vector>
 #include "Board.h"
 #include "Rules.h"
 
+// 基类 Piece 保存阵营并维护存活计数，这里只需要把阵营传给基类。
 Elephant::Elephant(Side side) : Piece(side) {}
 
 PieceType Elephant::type() const {
@@ -42,6 +44,7 @@ std::vector<Position> Elephant::candidateMoves(const Board& board, Position from
     return moves;
 }
 
+// 用拷贝构造创建同阵营的新对象；Piece 的拷贝构造会让存活计数加一。
 std::unique_ptr<Piece> Elephant::clone() const {
     return std::make_unique<Elephant>(*this);
 }

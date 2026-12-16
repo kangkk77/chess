@@ -1,7 +1,9 @@
+// 负责人：成员 A（棋子：马）
 #include "Horse.h"
 #include <vector>
 #include "Board.h"
 
+// 基类 Piece 保存阵营并维护存活计数，这里只需要把阵营传给基类。
 Horse::Horse(Side side) : Piece(side) {}
 
 PieceType Horse::type() const {
@@ -38,6 +40,7 @@ std::vector<Position> Horse::candidateMoves(const Board& board, Position from) c
     return moves;
 }
 
+// 用拷贝构造创建同阵营的新对象；Piece 的拷贝构造会让存活计数加一。
 std::unique_ptr<Piece> Horse::clone() const {
     return std::make_unique<Horse>(*this);
 }
