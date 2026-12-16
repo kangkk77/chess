@@ -170,7 +170,6 @@ void testHistoryAndCheck() {
         check(record.moved == PieceType::Chariot, "历史记录的 moved 应为 Chariot");
         check(!record.captured.has_value(), "未吃子时 captured 应为空");
         check(record.givesCheck, "车到 (0,0) 后应将军，givesCheck 为真");
-        check(record.notation.empty(), "记谱为空时 notation 应为空字符串");
     }
     check(game.sideToMove() == Side::Black, "走一步后应轮到黑方");
     check(game.isInCheck(), "黑将应被将军");

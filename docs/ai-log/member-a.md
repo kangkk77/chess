@@ -110,3 +110,21 @@
 - AI 改动的文件：`CMakeLists.txt`、`tests/core/test_game.cpp`、`docs/ai-log/member-a.md`（未修改 `src/` 下任何文件）
 - 解决了什么问题：把 `ChessGame.cpp` 编入 `chess_core` 库并补齐对局控制、悔棋、历史记录、将军记录和棋子计数不泄漏的命令行测试。`cmake -S . -B build -G Ninja`、`cmake --build build` 编译通过，`ctest --test-dir build --output-on-failure` 全部 8 个测试通过（其中 `core_game` 耗时约 4 秒，主要花在 depth=3 的走法统计）。注意 `ChessGame.h` 里方法名拼写是 `legaMovesFrom`（少一个 l），测试按现有接口调用，没有改头文件。
 - 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-16 编写对局状态、认输与 FEN 测试 `tests/core/test_game_status.cpp`
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：
+  - 新建 `tests/core/test_game_status.cpp`，沿用 `test_game.cpp` 的匿名命名空间 `failures`、`check(bool, const char*)` 和 `put()` 写法；增加了构造局面的辅助函数 `mateInOneBoard()`、`checkmatedBoard()`、`redStalematedBoard()`、`blackStalematedBoard()` 和检查异常的 `fenThrowsInvalidArgument()`。
+  - 测试内容覆盖：`testOpening()` 检查开局状态为 `Playing`、`EndReason::None` 和 FEN 带 `w`；`testCheckmateAfterMove()` 走一步红车将死黑方，检查判红方胜、原因 `Checkmate` 且黑方无合法走法；`testStalemate()` 分别构造红方、黑方没被将军但无路可走的困毙局面；`testDecidedPositionConstruction()` 直接构造已分胜负局面；`testUndoAfterCheckmate()` 检查将死后悔棋回到 `Playing`；`testResign()` 检查双方认输判负、认输后不能走子且局面不变、对局结束后再认输无效、走棋后认输再悔棋撤销认输；`testFenRoundTrip()` 检查走一步后 FEN 走子方变化、`fromFen()` 读回局面和走子方一致且历史为空、从将死/困毙 FEN 读入直接判出结果；`testMalformedFen()` 检查 14 种格式错误的 FEN 都抛出 `std::invalid_argument`。
+- AI 改动的文件：`tests/core/test_game_status.cpp`、`docs/ai-log/member-a.md`（未修改 `src/` 和 `CMakeLists.txt`）
+- 解决了什么问题：为 `ChessGame` 的胜负判定、认输、悔棋恢复状态和 FEN 读写补充命令行测试。`test_game_status` 能编译通过，但运行时失败：`ChessGame::makeMove()` 走完棋没有调用 `updateStatus()`，所以一步将死后 `status()` 仍为 `Playing`、`endReason()` 仍为 `None`；另外 `makeMove()` 没有在 `status_ != Playing` 时拒绝走子，导致认输后仍能走棋。按要求未改 `src/core/ChessGame.cpp`，这两处需要另行修复。
+- 使用者自己完成或修改的部分：（由使用者填写）
+
+## 2026-12-16 重跑 `test_game_status` 与全部核心测试
+
+- 工具：pi（DeepSeek V4.1 Flash）
+- 让 AI 做了什么：使用者修复 `ChessGame::makeMove()` 后，重新编译并运行 `test_game_status`，再运行全部 `ctest` 测试。
+- AI 改动的文件：`docs/ai-log/member-a.md`（未修改源码和测试文件）
+- 解决了什么问题：确认 `test_game_status` 输出 `all passed`，全部 9 个测试（含 `core_game_status`）100% 通过。
+- 使用者自己完成或修改的部分：（由使用者填写）

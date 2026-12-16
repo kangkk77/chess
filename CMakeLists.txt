@@ -56,3 +56,7 @@ add_test(NAME core_check COMMAND test_check)
 add_executable(test_game tests/core/test_game.cpp)
 target_link_libraries(test_game PRIVATE chess_core)
 add_test(NAME core_game COMMAND test_game)
+
+add_executable(test_game_status tests/core/test_game_status.cpp)
+target_link_libraries(test_game_status PRIVATE chess_core)
+add_test(NAME core_game_status COMMAND test_game_status)
