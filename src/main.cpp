@@ -1,3 +1,4 @@
+// 负责人：成员 B（程序入口）
 #include "ui/MainWindow.h"
 #include <QApplication>
 

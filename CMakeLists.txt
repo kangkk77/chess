@@ -5,8 +5,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
-add_executable(chess src/main.cpp src/ui/MainWindow.cpp)
-target_link_libraries(chess PRIVATE Qt6::Widgets)
+set(CMAKE_AUTOMOC ON)
+add_executable(chess
+    src/main.cpp
+    src/ui/MainWindow.h
+    src/ui/MainWindow.cpp
+    src/ui/BoardWidget.h
+    src/ui/BoardWidget.cpp
+    src/ui/NewGameDialog.h
+    src/ui/NewGameDialog.cpp
+    src/ui/StatsDialog.h
+    src/ui/StatsDialog.cpp)
+target_link_libraries(chess PRIVATE chess_app Qt6::Widgets)
 
 add_library(chess_core STATIC
     src/core/Types.cpp
@@ -79,3 +89,22 @@ target_link_libraries(chess_record PUBLIC chess_core Qt6::Core)
 add_executable(test_record tests/core/test_record.cpp)
 target_link_libraries(test_record PRIVATE chess_record)
 add_test(NAME record COMMAND test_record)
+
+add_library(chess_app STATIC
+    src/app/Player.h
+    src/app/Player.cpp
+    src/app/LocalPlayer.h
+    src/app/LocalPlayer.cpp
+    src/app/AIPlayer.h
+    src/app/AIPlayer.cpp
+    src/app/GameConfig.h
+    src/app/GameConfig.cpp
+    src/app/StatsRepository.h
+    src/app/StatsRepository.cpp
+    src/app/GameController.h
+    src/app/GameController.cpp)
+target_link_libraries(chess_app PUBLIC chess_core chess_ai chess_record Qt6::Core)
+
+add_executable(test_stats tests/app/test_stats.cpp)
+target_link_libraries(test_stats PRIVATE chess_app)
+add_test(NAME app_stats COMMAND test_stats)
