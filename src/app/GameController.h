@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include <QObject>
 #include <QString>
@@ -49,6 +50,7 @@ private:
     void beginCurrentTurn();
     void cancelAllTurns();
     void recordGameResult();
+    void saveStats();
     GameConfig configFromRecord(const QString& redName,
                                 const QString& blackName,
                                 const QString& modeText) const;
@@ -56,6 +58,8 @@ private:
     ChessGame game_;
     GameConfig config_;
     StatsRepository stats_;
+    std::optional<StatsRepository> statsBeforeResult_;  // 本局结算前的战绩，悔棋时恢复
+    bool statsLoaded_ = false;
     std::unique_ptr<Player> redPlayer_;
     std::unique_ptr<Player> blackPlayer_;
 };

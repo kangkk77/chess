@@ -5,6 +5,7 @@
 #include <string>
 
 #include <QDate>
+#include <QTimer>
 
 #include "AIPlayer.h"
 #include "LocalPlayer.h"
@@ -28,8 +29,12 @@ QString resultText(GameStatus status) {
 GameController::GameController(const QString& statsPath, QObject* parent)
     : QObject(parent), stats_(statsPath) {
     QString error;
-    if (!stats_.load(&error)) {
-        emit statsError(error);
+    statsLoaded_ = stats_.load(&error);
+    if (!statsLoaded_) {
+        // 构造结束后主窗口才会连接信号，等事件循环开始再提示。
+        QTimer::singleShot(0, this, [this, error]() {
+            emit statsError(error + QStringLiteral("\n本次战绩仅在内存中统计，原文件不会被覆盖。"));
+        });
     }
     startNewGame(GameConfig{});
 }
@@ -59,6 +64,10 @@ bool GameController::canAcceptBoardInput() const {
 }
 
 bool GameController::canUndo() const {
+    // 读入的终局没有本地结算记录，不能撤销其他对局的战绩。
+    if (game_.status() != GameStatus::Playing && !statsBeforeResult_) {
+        return false;
+    }
     const std::size_t count = game_.history().size();
     if (count == 0) {
         return false;
@@ -72,6 +81,7 @@ bool GameController::canUndo() const {
 
 void GameController::startNewGame(const GameConfig& config) {
     cancelAllTurns();
+    statsBeforeResult_.reset();
     config_ = config;
     if (config_.mode == GameMode::HumanVsAI) {
         const QString aiName = QStringLiteral("电脑（%1）")
@@ -112,6 +122,11 @@ bool GameController::undo() {
         game_.sideToMove() != config_.humanSide &&
         !game_.history().empty()) {
         game_.undoMove();
+    }
+    if (statsBeforeResult_) {
+        stats_ = *statsBeforeResult_;
+        statsBeforeResult_.reset();
+        saveStats();
     }
     beginCurrentTurn();
     emit stateChanged();
@@ -155,6 +170,15 @@ bool GameController::loadGame(const QString& path, QString* error) {
                                QString::fromStdString(info.blackName),
                                QString::fromStdString(info.mode));
     game_ = record->toGame();
+    statsBeforeResult_.reset();
+    // 将死和困毙能靠重走着法还原，认输没有对应的着法，要从棋谱结果恢复。
+    if (game_.status() == GameStatus::Playing) {
+        if (info.result == "红胜") {
+            game_.resign(Side::Black);
+        } else if (info.result == "黑胜") {
+            game_.resign(Side::Red);
+        }
+    }
     rebuildPlayers();
     if (game_.status() == GameStatus::Playing) {
         beginCurrentTurn();
@@ -239,7 +263,15 @@ void GameController::recordGameResult() {
                        (config_.humanSide == Side::Black && status == GameStatus::BlackWin);
     }
 
+    statsBeforeResult_ = stats_;
     stats_.addResult(config_.modeKey(), firstSideWon);
+    saveStats();
+}
+
+void GameController::saveStats() {
+    if (!statsLoaded_) {
+        return;
+    }
     QString error;
     if (!stats_.save(&error)) {
         emit statsError(error);
